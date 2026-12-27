@@ -4,6 +4,7 @@ Promise.resolve(requestHandler(req,res,next))
 .catch((error)=> next(error))
  }
 }
+console.log("asynchandler ",asyncHandler);
 
 export {asyncHandler}
 

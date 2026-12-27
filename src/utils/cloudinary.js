@@ -18,6 +18,7 @@ cloudinary.config({
    })
    //file has been uploaded successfully
    console.log("file is uploaded on",response.url);
+   fs.unlinkSync(localFilePath);
    return response;
     }
     catch(error){
@@ -28,6 +29,7 @@ cloudinary.config({
      return null;
     }
     }
+    console.log("uploadonCloudinary", uploadOnCloudinary);
  
 
     export {uploadOnCloudinary}
