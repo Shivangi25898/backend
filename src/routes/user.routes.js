@@ -1,6 +1,7 @@
 import {Router} from "express";
-import { registerUser } from "../controllers/user.controller.js";
+import { loginUser, logoutUser, registerUser,refreshAccessToken } from "../controllers/user.controller.js";
 import {upload} from "../middlewares/multer.middleware.js"
+import { verifyjwt } from "../middlewares/auth.middleware.js";
  const router= Router()
  router.route("/register").post(
     upload.fields([
@@ -14,5 +15,8 @@ import {upload} from "../middlewares/multer.middleware.js"
         }
     ]),
     registerUser)
+    router.route("/login").post(loginUser)
+    router.route("/logout").post(verifyjwt,logoutUser)
+    router.route("/refresh-token").post(refreshAccessToken)
 
  export default router

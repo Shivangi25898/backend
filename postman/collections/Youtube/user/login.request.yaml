@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{server}}/users/login"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"username\":\"onetwo\",\r
+
+    \    \"password\":\"1234\"\r
+
+    }"
+order: 2000
