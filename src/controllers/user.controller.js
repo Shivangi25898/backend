@@ -96,7 +96,7 @@ const generateAccessRefreshTokens= async(userId)=>{
  const accessToken= user.generateAccessToken();
  const refreshToken= user.generateRefreshToken();
  user.refreshToken=refreshToken
- user.save({validateBeforeSave: false})
+await user.save({validateBeforeSave: false})
  return {refreshToken, accessToken}
 
 }
@@ -160,7 +160,7 @@ const logoutUser= asyncHandler(async(req,res)=>{
 const refreshAccessToken= asyncHandler(async(req,res)=>{
     const incomingToken= req.cookies.refreshToken || req.body.refreshToken
     if(!incomingToken){
-        throw new ApiError(401,"Invalid Request")
+        throw new ApiError(401,"Invalid Request")  
     }
    const decodedToken=  jwt.verify(incomingToken,process.env.REFRESH_TOKEN_SECRET)
    const user = await User.findById(decodedToken?._id)
@@ -186,4 +186,100 @@ const refreshAccessToken= asyncHandler(async(req,res)=>{
     )
 })
 
-export {registerUser,loginUser,logoutUser,refreshAccessToken}
+const changeCurrentPassword= asyncHandler(async(req,res)=>{
+    const {oldPassword,newPassword}= req.body
+    const user= await User.findById(req.user?._id)
+ const isCorrect=  await user.isPasswordCorrect(oldPassword)
+ if(!isCorrect){
+    throw new ApiError(400,"Wrong old password")
+ }
+ user.password= newPassword
+await user.save({validateBeforeSave:false})
+
+ return res.status(200).json(
+   new ApiResponse(200,{},"Password has been changed")
+ )
+
+ 
+})
+const getCurrentUser=asyncHandler(async(req,res)=>{
+    return res.status(200)
+    .json(new ApiResponse(200,req.user,"User is fetched successfully"))
+})
+
+const updateAccountDetails=asyncHandler(async(req,res)=>{
+    const {fullName,email}= req.body
+    if(!fullName || !email){
+        throw new ApiError(400,"All fields are required")
+    }
+    const user= await User.findByIdAndUpdate(
+        req.user?._id,
+        {
+            $set:{
+                fullName:fullName,
+                email: email
+            }
+        },
+        {new:true}
+    ).select("-password -refreshToken")
+  
+   return res.status(200).json(
+    new ApiResponse(200,user,"details have been updated")
+   )
+
+})
+
+//how to update a file mtlb images ko kaise handle krna h
+//  yha we will be using two middlewares ek multer ek we will construct
+const UpdateUserAvatar= asyncHandler(async(req,res)=>{
+   const avatarLocalPath= req.file?.path
+   if(!avatarLocalPath){
+    throw new ApiError(400,"Avatar image not found")
+   }
+   const avatarImage= await uploadOnCloudinary(avatarLocalPath)
+   if(! avatarImage.url){
+    throw new ApiError(400,"Error while uploading avarat image")
+   }
+ const user=  await User.findByIdAndUpdate(
+        req.user?._id,
+        {
+            $set:{
+           avatar: avatarImage.url
+            }
+        },
+        {new:true}
+    ).select("-password -refreshToken")
+    return res.status(200)
+    .json(new ApiResponse(200,
+        user,"Avatar updated successfully"))
+
+})
+const UpdateUserCover= asyncHandler(async(req,res)=>{
+   const coverImageLocalPath= req.file?.path
+   if(!coverImageLocalPath){
+    throw new ApiError(400,"Cover image not found")
+   }
+   const coverImage= await uploadOnCloudinary(coverImageLocalPath)
+   if(! coverImage.url){
+    throw new ApiError(400,"Error while uploading cover image")
+   }
+ const user=  await User.findByIdAndUpdate(
+        req.user?._id,
+        {
+            $set:{
+           coverImage: coverImage.url
+            }
+        },
+        {new:true}
+    ).select("-password -refreshToken")
+    return res.status(200)
+    .json(new ApiResponse(200,
+        user,"Cover Image updated successfully"))
+
+})
+
+
+
+export {registerUser,loginUser,logoutUser,refreshAccessToken
+    ,changeCurrentPassword,getCurrentUser,updateAccountDetails,
+    UpdateUserAvatar,UpdateUserCover}
